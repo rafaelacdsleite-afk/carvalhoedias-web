@@ -121,3 +121,83 @@ filterButtons.forEach(button=>button.addEventListener('click',()=>{
  if(compact.addEventListener)compact.addEventListener('change',e=>{if(!e.matches)closeMenu(false)});
  nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{if(header)document.documentElement.style.setProperty('--sticky-offset',(Math.ceil(header.getBoundingClientRect().height)+12)+'px')}));
 })();
+
+
+(function(){
+  'use strict';
+  const ID='G-XKEEVL9XGK', KEY='cd_cookie_pref_v1', DAYS=90;
+  const pages={'/':'Início','/index.html':'Início','/artigos/':'Catálogo de artigos','/artigos/index.html':'Catálogo de artigos','/guias/':'Catálogo de guias','/guias/index.html':'Catálogo de guias'};
+  const pathname=location.pathname, page=pages[pathname];
+  const eligible=location.origin==='https://carvalhoedias.com.br' && Boolean(page) && !location.search && !location.hash;
+  const canonical=page==='Início'?'https://carvalhoedias.com.br/':page==='Catálogo de artigos'?'https://carvalhoedias.com.br/artigos/':'https://carvalhoedias.com.br/guias/';
+  let tagStarted=false, allowed=false, choice;
+  try{ const saved=JSON.parse(localStorage.getItem(KEY)||'null'); if(saved && (saved.value==='yes'||saved.value==='no') && Number.isFinite(saved.expires) && saved.expires>Date.now())choice=saved.value; }catch(e){}
+  window['ga-disable-'+ID]=true;
+  const section=document.createElement('section');
+  section.className='cd-cookie-panel';section.setAttribute('role','region');section.setAttribute('aria-label','Preferências de cookies');section.hidden=true;
+  section.innerHTML='<h2>Preferências de cookies</h2><p>Se você permitir, usaremos cookies de estatística nas páginas gerais para entender as visitas ao site. Você pode recusar sem perder nenhuma funcionalidade.</p><div class="cd-cookie-actions"><button type="button" data-cd-cookie="no">Recusar</button><button type="button" data-cd-cookie="yes">Aceitar estatísticas</button></div><a href="#privacidade" class="cd-cookie-policy">Privacidade e segurança</a>';
+  document.body.appendChild(section);
+  const settings=document.querySelector('[data-cookie-settings]');
+  const privacy=section.querySelector('.cd-cookie-policy');
+  function remember(value){choice=value;try{localStorage.setItem(KEY,JSON.stringify({value,expires:Date.now()+DAYS*86400000}));}catch(e){}}
+  function eraseCookies(){
+    for(const part of document.cookie.split(';')){
+      const name=part.split('=')[0].trim();
+      if(/^_ga(?:_[A-Za-z0-9]+)?$/.test(name)){
+        for(const domain of ['', '; domain=carvalhoedias.com.br','; domain=.carvalhoedias.com.br']){
+          document.cookie=name+'=; Max-Age=0; path=/; SameSite=Lax; Secure'+domain;
+        }
+      }
+    }
+  }
+  function show(focus){section.hidden=false;if(focus)section.querySelector('button').focus();}
+  function hide(returnFocus){section.hidden=true;if(returnFocus&&settings)settings.focus({preventScroll:true});}
+  function source(){
+    try{const u=new URL(document.referrer);const h=u.hostname.toLowerCase();
+      if(/(^|\.)google\.(com|com\.br|pt)$/.test(h))return 'https://www.google.com/';
+      if(/(^|\.)instagram\.com$/.test(h))return 'https://www.instagram.com/';
+      if(/(^|\.)facebook\.com$/.test(h))return 'https://www.facebook.com/';
+      if(/(^|\.)bing\.com$/.test(h))return 'https://www.bing.com/';
+      if(u.origin===location.origin)return 'https://carvalhoedias.com.br/';
+    }catch(e){}return '';
+  }
+  function start(){
+    if(!eligible||tagStarted||choice!=='yes')return;
+    tagStarted=true;allowed=true;window['ga-disable-'+ID]=false;
+    window.dataLayer=window.dataLayer||[];
+    window.gtag=function(){window.dataLayer.push(arguments);};
+    window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+    window.gtag('set','ads_data_redaction',true);
+    window.gtag('consent','update',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+    window.gtag('js',new Date());
+    window.gtag('config',ID,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,cookie_expires:5184000,cookie_update:false,cookie_flags:'SameSite=Lax;Secure',page_location:canonical,page_title:page,page_referrer:source()});
+    window.gtag('event','page_view',{page_location:canonical,page_title:page,page_referrer:source()});
+    const script=document.createElement('script');script.async=true;script.referrerPolicy='no-referrer';script.src='https://www.googletagmanager.com/gtag/js?id='+ID;document.head.appendChild(script);
+  }
+  function select(value){
+    remember(value);hide(section.contains(document.activeElement));
+    if(value==='yes')start();
+    else{
+      allowed=false;window['ga-disable-'+ID]=true;eraseCookies();
+      if(tagStarted){location.reload();}
+    }
+  }
+  section.querySelectorAll('[data-cd-cookie]').forEach(b=>b.addEventListener('click',()=>select(b.dataset.cdCookie)));
+  if(settings)settings.addEventListener('click',()=>show(true));
+  privacy.addEventListener('click',()=>{const details=document.querySelector('#privacidade');if(details)details.open=true;hide(false);});
+  section.addEventListener('keydown',e=>{if(e.key==='Escape'){hide(true);}});
+  document.addEventListener('click',event=>{
+    if(!allowed||!tagStarted||!eligible||choice!=='yes')return;
+    const link=event.target instanceof Element?event.target.closest('a[href]'):null;if(!link)return;
+    try{
+      const url=new URL(link.href);if(url.protocol==='https:'&&(url.hostname==='wa.me'||url.hostname==='api.whatsapp.com')){
+        window.gtag('event','whatsapp_click',{page_location:canonical,page_title:page});
+      }
+    }catch(e){}
+  },true);
+  window.addEventListener('storage',event=>{
+    if(event.key!==KEY)return;
+    try{const p=JSON.parse(event.newValue||'null');if(!p||p.value!=='yes'){allowed=false;window['ga-disable-'+ID]=true;eraseCookies();if(tagStarted)location.reload();}}catch(e){}
+  });
+  if(choice==='yes')start();else if(!choice&&eligible)show(false);else if(choice==='no')eraseCookies();
+})();
